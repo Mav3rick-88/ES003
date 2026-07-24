@@ -1,0 +1,9 @@
+2026-07-23 16:56:40,799 INFO     es003_iva.main: Inicio de ejecucion. Log: C:\Users\elarrazabal\OneDrive - Concentrix Corporation\Documents\Visual Studio Code\MACROS FISCALES CBC\ES003\dist\logs\es003_iva.log
+2026-07-23 16:56:40,799 ERROR    es003_iva.main: Ejecucion fallida tras 0.0s
+Traceback (most recent call last):
+  File "es003_iva\main.py", line 93, in run
+    settings = load_settings(config_path) if config_path else load_settings()
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "es003_iva\config.py", line 165, in load_settings
+    raise ConfigError(f"No se encontro el archivo de configuracion: {config_path}")
+es003_iva.config.ConfigError: No se encontro el archivo de configuracion: ruta_que_no_existe.yml

@@ -1,0 +1,10 @@
+2026-07-01 09:20:00,434 INFO     es003_iva.smoke: prueba de logging
+2026-07-22 17:01:20,682 INFO     es003_iva.main: Inicio de ejecucion. Log: C:\Users\elarrazabal\OneDrive - Concentrix Corporation\Documents\Visual Studio Code\MACROS FISCALES CBC\ES003\logs\es003_iva.log
+2026-07-22 17:01:20,683 ERROR    es003_iva.main: Ejecucion fallida tras 0.0s
+Traceback (most recent call last):
+  File "C:\Users\elarrazabal\OneDrive - Concentrix Corporation\Documents\Visual Studio Code\MACROS FISCALES CBC\ES003\es003_iva\main.py", line 93, in run
+    settings = load_settings(config_path) if config_path else load_settings()
+               ~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\elarrazabal\OneDrive - Concentrix Corporation\Documents\Visual Studio Code\MACROS FISCALES CBC\ES003\es003_iva\config.py", line 165, in load_settings
+    raise ConfigError(f"No se encontro el archivo de configuracion: {config_path}")
+es003_iva.config.ConfigError: No se encontro el archivo de configuracion: ruta_que_no_existe.yml

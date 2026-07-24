@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(& \".venv\\\\Scripts\\\\python.exe\" -m pytest tests/ -v)",
+      "PowerShell(& \".venv\\\\Scripts\\\\python.exe\" -m pytest tests/ -v 2>&1)",
+      "PowerShell(& \".venv\\\\Scripts\\\\python.exe\" -m pytest tests/reports -v -W ignore::pytest.PytestUnknownMarkWarning)",
+      "PowerShell(& \".venv\\\\Scripts\\\\python.exe\" -m pytest tests/ -v -W ignore::pytest.PytestUnknownMarkWarning 2>&1)",
+      "PowerShell(& \".venv\\\\Scripts\\\\python.exe\" -m pytest tests/test_main_smoke.py -v -W ignore::pytest.PytestUnknownMarkWarning)",
+      "PowerShell(& \".venv\\\\Scripts\\\\python.exe\" -m pytest tests/ -W ignore::pytest.PytestUnknownMarkWarning 2>&1)",
+      "PowerShell(& \".venv\\\\Scripts\\\\python.exe\" -m pytest tests/rules/test_helpers.py -v)"
+    ]
+  }
+}
