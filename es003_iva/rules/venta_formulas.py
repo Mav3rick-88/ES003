@@ -37,6 +37,30 @@ def _vlookup_blank_if_zero(keys: pd.Series, table: pd.DataFrame, key_col: str, v
     return blank_if_zero(vlookup(keys, table, key_col, value_col, default=""))
 
 
+def _normalize_join_key(value):
+    """Un mismo codigo (ej. 2011554) puede llegar como texto de un
+    archivo Excel y como numero de otro -- pandas infiere el tipo por
+    archivo de forma independiente, asi que sin esto un VLOOKUP entre
+    dos hojas de origenes distintos nunca los empareja aunque
+    representen el mismo valor (a diferencia de Excel/VBA). Solo
+    normaliza la CLAVE de comparacion; el valor que trae el VLOOKUP
+    (Nombre, NIT, NRC, etc.) no se toca."""
+    if value is None:
+        return None
+    if isinstance(value, float):
+        if pd.isna(value):
+            return None
+        return str(int(value)) if value.is_integer() else str(value)
+    if isinstance(value, str):
+        stripped = value.strip()
+        return stripped or None
+    return str(value)
+
+
+def _normalized_key_series(series: pd.Series) -> pd.Series:
+    return series.map(_normalize_join_key)
+
+
 def apply_monitor_formulas(monitor: pd.DataFrame, *, fact: pd.DataFrame) -> pd.DataFrame:
     """Replica carga8_Monitor.aplicarFormulas (solo la tabla 1: columna
     C; D es la constante "4"). La tabla 2 (M/N) no aplica porque el
@@ -76,12 +100,15 @@ def apply_venta_formulas(
     df["AB"] = vlookup(df["D"], dm, "A", "B")
     df["AC"] = vlookup(df["D"], dm, "A", "C")
 
-    cuenta_match = vlookup(df["B"], cuenta_21410100, "B", "D")
+    cuenta_21410100_b_norm = cuenta_21410100.assign(B=_normalized_key_series(cuenta_21410100["B"]))
+    cuenta_match = vlookup(_normalized_key_series(df["B"]), cuenta_21410100_b_norm, "B", "D")
     df["AD"] = cuenta_match.apply(lambda v: "Gravada" if to_number(v) == 21410100 else "Exenta")
 
-    df["AF"] = vlookup(df["AE"], dm_deudores, "A", "D")
-    df["AG"] = _vlookup_blank_if_zero(df["AE"], dm_deudores, "A", "X")
-    df["AH"] = _vlookup_blank_if_zero(df["AE"], dm_deudores, "A", "Y")
+    ae_norm = _normalized_key_series(df["AE"])
+    dm_deudores_a_norm = dm_deudores.assign(A=_normalized_key_series(dm_deudores["A"]))
+    df["AF"] = vlookup(ae_norm, dm_deudores_a_norm, "A", "D")
+    df["AG"] = _vlookup_blank_if_zero(ae_norm, dm_deudores_a_norm, "A", "X")
+    df["AH"] = _vlookup_blank_if_zero(ae_norm, dm_deudores_a_norm, "A", "Y")
 
     y_numeric = pd.to_numeric(df["Y"], errors="coerce").fillna(0.0)
     df["AI"] = [round(y * 0.13, 2) if ad == "Gravada" else 0.0 for y, ad in zip(y_numeric, df["AD"])]

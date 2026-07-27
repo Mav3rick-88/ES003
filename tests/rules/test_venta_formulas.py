@@ -65,6 +65,55 @@ def test_apply_venta_formulas_computes_derived_columns():
     assert result["AM"].tolist() == ["Centroamerica", "Resto del Mundo"]
 
 
+def test_apply_venta_formulas_matches_join_keys_across_text_and_numeric_types():
+    """'Puntos de mejora para la Informacion de Venta de S001': AD ('Tipo
+    de Venta') salia siempre 'Exenta' (y por lo tanto AI 'Recalculo IVA
+    Debito' siempre 0.00), y AF/AG/AH ('Nombre'/'NIT'/'NRC') llegaban
+    vacios. Causa raiz: 'B' y 'AE' llegan como texto desde Cuadre de
+    Venta, mientras que 'B' de 21410100 y 'A' de DM Deudores llegan como
+    numero (son archivos Excel distintos; pandas infiere el tipo de cada
+    uno por separado) -- VLOOKUP nunca los empareja aunque representen
+    el mismo valor."""
+    venta = pd.DataFrame(
+        {
+            "B": ["2011554"],  # texto, como en Cuadre de Venta
+            "C": ["S001"],
+            "D": [1],
+            "E": [1],
+            "Y": [100.0],
+            "AE": ["40028922"],  # texto, codigo de cliente ya resuelto
+        }
+    )
+    dm = pd.DataFrame({"A": [], "B": [], "C": []})
+    dm_deudores = pd.DataFrame(
+        {
+            "A": [40028922],  # numero, como en DM Deudores
+            "D": ["TIENDA MARIA CECILIA"],
+            "X": ["NA"],
+            "Y": ["CF"],
+            "C": ["Local"],
+        }
+    )
+    cuenta_21410100 = pd.DataFrame({"B": [2011554], "D": [21410100]})  # numero, como en el archivo 21410100
+    monitor = pd.DataFrame({"C": [], "E": []})
+    int_21411600 = pd.DataFrame({"D": [], "E": []})
+
+    result = apply_venta_formulas(
+        venta,
+        dm=dm,
+        dm_deudores=dm_deudores,
+        cuenta_21410100=cuenta_21410100,
+        monitor=monitor,
+        int_21411600=int_21411600,
+    )
+
+    assert result["AD"].tolist() == ["Gravada"]
+    assert result["AI"].tolist() == [13.0]
+    assert result["AF"].tolist() == ["TIENDA MARIA CECILIA"]
+    assert result["AG"].tolist() == ["NA"]
+    assert result["AH"].tolist() == ["CF"]
+
+
 def test_apply_21411600_formulas_sums_aj_across_ventas():
     int_21411600 = pd.DataFrame({"D": ["BC1", "BC2"], "Q": [10.0, 5.0]})
     venta1 = pd.DataFrame({"B": ["BC1", "BC2"], "AJ": [1.0, 0.0]})
