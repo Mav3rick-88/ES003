@@ -114,6 +114,84 @@ def test_apply_venta_formulas_matches_join_keys_across_text_and_numeric_types():
     assert result["AH"].tolist() == ["CF"]
 
 
+def test_apply_venta_formulas_pais_exportador_matches_join_keys_across_types():
+    """El mismo bug de tipos de
+    'test_apply_venta_formulas_matches_join_keys_across_text_and_numeric_types'
+    tambien rompia AM ('Pais Exportador'): el VLOOKUP contra DM Deudores!C
+    seguia sin normalizar la clave aunque AF/AG/AH ya se habian arreglado,
+    asi que un cliente de Centroamerica salia siempre como 'Resto del
+    Mundo'."""
+    venta = pd.DataFrame(
+        {
+            "B": ["2011554"],
+            "C": ["S001"],
+            "D": [1],
+            "E": [1],
+            "Y": [100.0],
+            "AE": ["40028922"],  # texto, codigo de cliente ya resuelto
+        }
+    )
+    dm = pd.DataFrame({"A": [], "B": [], "C": []})
+    dm_deudores = pd.DataFrame(
+        {
+            "A": [40028922],  # numero, como en DM Deudores
+            "D": ["TIENDA MARIA CECILIA"],
+            "X": ["NA"],
+            "Y": ["CF"],
+            "C": ["GT"],  # pais Centroamerica; AC vacio (no "Local") por dm vacio
+        }
+    )
+    cuenta_21410100 = pd.DataFrame({"B": [2011554], "D": [21410100]})
+    monitor = pd.DataFrame({"C": [], "E": []})
+    int_21411600 = pd.DataFrame({"D": [], "E": []})
+
+    result = apply_venta_formulas(
+        venta,
+        dm=dm,
+        dm_deudores=dm_deudores,
+        cuenta_21410100=cuenta_21410100,
+        monitor=monitor,
+        int_21411600=int_21411600,
+    )
+
+    assert result["AM"].tolist() == ["Centroamerica"]
+
+
+def test_apply_21411600_formulas_matches_join_keys_across_types():
+    """Mismo bug de tipos: T/U de la cuenta 21411600 salian siempre 0 /
+    Q completo porque sumif comparaba el 'D' numerico del archivo de
+    integracion contra el 'B' de texto de Cuadre de Venta."""
+    int_21411600 = pd.DataFrame({"D": [21411600123], "Q": [10.0]})
+    venta1 = pd.DataFrame({"B": ["21411600123"], "AJ": [1.0]})
+    venta2 = pd.DataFrame({"B": [], "AJ": []})
+
+    result = apply_21411600_formulas(int_21411600, venta1=venta1, venta2=venta2)
+
+    assert result["T"].tolist() == [1.0]
+    assert result["U"].tolist() == [9.0]
+
+
+def test_apply_21410100_formulas_matches_join_keys_across_types():
+    """Mismo bug de tipos en las formulas propias de la hoja 21410100:
+    AD/AE/AF (Nombre/NIT/NRC) via DM Deudores, AH ('Registrado en
+    Venta') via first_match_lookup, y AI (sumif) via Venta 1/2 -- todas
+    comparaban una clave numerica de un archivo contra una de texto de
+    otro."""
+    cuenta_21410100 = pd.DataFrame({"B": [2011554], "E": ["DEU1"], "G": ["12345678F"], "Y": [50.0]})
+    dm_deudores = pd.DataFrame(
+        {"A": ["DEU1"], "D": ["clientD1"], "X": [0], "Y": ["GT"], "C": ["GT"]}
+    )
+    venta1 = pd.DataFrame({"B": ["2011554"], "C": ["S001"], "AI": [5.0]})
+    venta2 = pd.DataFrame({"B": [], "C": [], "AI": []})
+
+    result = apply_21410100_formulas(cuenta_21410100, dm_deudores=dm_deudores, venta1=venta1, venta2=venta2)
+
+    assert result["AD"].tolist() == ["clientD1"]
+    assert result["AH"].tolist() == ["Registrado en Venta"]
+    assert result["AI"].tolist() == [5.0]
+    assert result["AJ"].tolist() == [45.0]
+
+
 def test_apply_21411600_formulas_sums_aj_across_ventas():
     int_21411600 = pd.DataFrame({"D": ["BC1", "BC2"], "Q": [10.0, 5.0]})
     venta1 = pd.DataFrame({"B": ["BC1", "BC2"], "AJ": [1.0, 0.0]})

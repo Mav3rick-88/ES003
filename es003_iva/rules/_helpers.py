@@ -15,23 +15,51 @@ def to_number(value):
         return None
 
 
+def normalize_join_key(value):
+    """Un mismo codigo (ej. 2011554) puede llegar como texto desde un
+    archivo Excel y como numero desde otro -- pandas infiere el tipo de
+    cada archivo por separado, asi que sin esto un VLOOKUP/SUMIF entre
+    columnas de dos hojas de origen distintas nunca las empareja aunque
+    representen el mismo valor (a diferencia de Excel/VBA). Todas las
+    funciones de este modulo que cruzan una clave contra una tabla de
+    otra hoja normalizan por aqui antes de comparar; el valor que trae
+    el VLOOKUP (Nombre, NIT, importe, etc.) nunca se toca."""
+    if value is None:
+        return None
+    if isinstance(value, float):
+        if pd.isna(value):
+            return None
+        return str(int(value)) if value.is_integer() else str(value)
+    if isinstance(value, str):
+        stripped = value.strip()
+        return stripped or None
+    return str(value)
+
+
+def normalize_key_series(series: pd.Series) -> pd.Series:
+    return series.map(normalize_join_key)
+
+
 def vlookup(keys: pd.Series, table: pd.DataFrame, key_col: str, value_col: str, default=""):
     """=VLOOKUP(keys, table!key_col:value_col, ..., 0) con IFERROR(...,default)."""
     if table.empty or key_col not in table.columns or value_col not in table.columns:
         return pd.Series([default] * len(keys), index=keys.index)
-    mapping = table.drop_duplicates(subset=key_col, keep="first").set_index(key_col)[value_col]
-    return keys.map(mapping).fillna(default)
+    norm_table = table.assign(**{key_col: normalize_key_series(table[key_col])})
+    mapping = norm_table.drop_duplicates(subset=key_col, keep="first").set_index(key_col)[value_col]
+    return normalize_key_series(keys).map(mapping).fillna(default)
 
 
 def vlookup_chain(keys: pd.Series, sources: list[tuple[pd.DataFrame, str, str]], default="Revisar") -> pd.Series:
     """=IFERROR(VLOOKUP(..source1..), IFERROR(VLOOKUP(..source2..), ...default)):
     intenta cada fuente en orden, se queda con el primer match no vacio."""
+    norm_keys = normalize_key_series(keys)
     result = pd.Series([None] * len(keys), index=keys.index, dtype=object)
     for table, key_col, value_col in sources:
         if table.empty or key_col not in table.columns or value_col not in table.columns:
             continue
-        mapping = table.drop_duplicates(subset=key_col, keep="first").set_index(key_col)[value_col]
-        found = keys.map(mapping)
+        norm_table = table.assign(**{key_col: normalize_key_series(table[key_col])})
+        mapping = norm_table.drop_duplicates(subset=key_col, keep="first").set_index(key_col)[value_col]
+        found = norm_keys.map(mapping)
         result = result.where(result.notna(), found)
     return result.fillna(default)
 
@@ -58,8 +86,8 @@ def sumif(df: pd.DataFrame, key_col: str, key_value: pd.Series, value_col: str) 
     if df.empty or key_col not in df.columns or value_col not in df.columns:
         return pd.Series([0.0] * len(key_value), index=key_value.index)
     values = pd.to_numeric(df[value_col], errors="coerce").fillna(0.0)
-    sums = values.groupby(df[key_col]).sum()
-    return key_value.map(sums).fillna(0.0)
+    sums = values.groupby(normalize_key_series(df[key_col])).sum()
+    return normalize_key_series(key_value).map(sums).fillna(0.0)
 
 
 def sumifs(df: pd.DataFrame, group_col: str, keys: pd.Series, value_col: str, conditions: dict[str, object]) -> pd.Series:
@@ -72,8 +100,8 @@ def sumifs(df: pd.DataFrame, group_col: str, keys: pd.Series, value_col: str, co
             return pd.Series([0.0] * len(keys), index=keys.index)
         subset = subset[subset[col] == val]
     values = pd.to_numeric(subset[value_col], errors="coerce").fillna(0.0)
-    sums = values.groupby(subset[group_col]).sum()
-    return keys.map(sums).fillna(0.0)
+    sums = values.groupby(normalize_key_series(subset[group_col])).sum()
+    return normalize_key_series(keys).map(sums).fillna(0.0)
 
 
 def column_or_empty(df: pd.DataFrame, col: str) -> pd.Series:
@@ -83,9 +111,13 @@ def column_or_empty(df: pd.DataFrame, col: str) -> pd.Series:
 
 
 def first_match_lookup(df: pd.DataFrame, key_col: str, value_col: str) -> dict:
+    """Devuelve un dict con la clave ya normalizada (ver normalize_join_key):
+    quien lo consuma debe normalizar tambien el valor que use para el
+    .get(), igual que si fuera un vlookup contra otra hoja."""
     if df.empty or key_col not in df.columns or value_col not in df.columns:
         return {}
-    dedup = df[[key_col, value_col]].drop_duplicates(subset=key_col, keep="first")
+    dedup = df[[key_col, value_col]].assign(**{key_col: normalize_key_series(df[key_col])})
+    dedup = dedup.drop_duplicates(subset=key_col, keep="first")
     return dict(zip(dedup[key_col], dedup[value_col]))
 
 

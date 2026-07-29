@@ -1,3 +1,0 @@
-# Path to the Excel macro workbook that holds the 'settings' sheet.
-# Python reads all configuration (paths, dates, society) from that sheet's named ranges.
-macro_file: "C:\\Users\\elarrazabal\\Downloads\\Macro - Reportes S003 vS4.xlsm"

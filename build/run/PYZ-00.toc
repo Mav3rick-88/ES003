@@ -7381,11 +7381,6 @@
    'Corporation\\Documents\\Visual Studio Code\\MACROS FISCALES '
    'CBC\\ES003\\.venv\\Lib\\site-packages\\win32\\lib\\win32con.py',
    'PYMODULE'),
-  ('win32timezone',
-   'C:\\Users\\elarrazabal\\OneDrive - Concentrix '
-   'Corporation\\Documents\\Visual Studio Code\\MACROS FISCALES '
-   'CBC\\ES003\\.venv\\Lib\\site-packages\\win32\\lib\\win32timezone.py',
-   'PYMODULE'),
   ('win32traceutil',
    'C:\\Users\\elarrazabal\\OneDrive - Concentrix '
    'Corporation\\Documents\\Visual Studio Code\\MACROS FISCALES '
